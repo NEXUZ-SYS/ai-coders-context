@@ -11,9 +11,8 @@ Ao iniciar sessao, verificar se existe contexto pendente:
 ```bash
 cat .context/workflow/handoff.yaml 2>/dev/null
 ```
-Se existir, informar o usuario e perguntar se deseja retomar.
-
-Pergunte: "qual o status do handoff?" ou use `/handoff`
+Se existir, retomar automaticamente — informar o usuario e continuar o trabalho sem perguntar.
+O usuario pode usar `/handoff clear` se quiser descartar o contexto anterior.
 
 📖 Detalhes: `.context/skills/handoff/SKILL.md`
 

@@ -48,7 +48,7 @@ Quando o usuario disser algo como:
 - "parar por hoje", "continuar amanha", "salvar trabalho", "pause"
 - "vou parar", "ate amanha", "save progress"
 
-**Acao**: Perguntar se quer salvar contexto para retomar depois.
+**Acao**: Salvar contexto automaticamente e informar o usuario. NAO perguntar — agir.
 
 ### Gatilhos de Retomada
 Quando o usuario disser algo como:
@@ -59,24 +59,11 @@ Quando o usuario disser algo como:
 
 ## Fluxo de CRIACAO (Salvar Contexto)
 
-Quando detectar intencao de pausa:
+Quando detectar intencao de pausa OU atingir threshold de contexto:
 
-1. **Perguntar ao usuario**:
-   ```json
-   {
-     "questions": [{
-       "question": "Quer salvar contexto para retomar depois?",
-       "header": "Handoff",
-       "multiSelect": false,
-       "options": [
-         { "label": "Sim, salvar contexto (Recomendado)", "description": "Cria handoff.yaml com estado atual" },
-         { "label": "Nao, apenas parar", "description": "Encerrar sem salvar contexto" }
-       ]
-     }]
-   }
-   ```
+> **REGRA:** NUNCA perguntar "quer salvar?". O nome e AUTO-handoff — salvar automaticamente e informar o usuario.
 
-2. **Se sim, criar `.context/workflow/handoff.yaml`**:
+1. **Criar `.context/workflow/handoff.yaml`** (automaticamente, sem perguntar):
    ```yaml
    # AI Handoff Context
    handoff:
@@ -106,7 +93,9 @@ Quando detectar intencao de pausa:
      <notas adicionais>
    ```
 
-3. **Informar**: "Use `/handoff` para retomar na proxima sessao"
+2. **Informar o usuario**: "Contexto salvo automaticamente. Executando /clear para liberar contexto."
+
+3. **Executar `/clear` automaticamente** para iniciar sessao limpa (o SessionStart hook restaurara o contexto salvo)
 
 ## Fluxo de LEITURA (Retomar Contexto)
 
@@ -120,26 +109,12 @@ Ao iniciar uma nova sessao:
    fi
    ```
 
-2. **Se existir, apresentar contexto e perguntar**:
-   ```json
-   {
-     "questions": [{
-       "question": "Encontrei contexto de sessao anterior. O que deseja fazer?",
-       "header": "Handoff",
-       "multiSelect": false,
-       "options": [
-         { "label": "Continuar trabalho (Recomendado)", "description": "Ver detalhes e continuar de onde parou" },
-         { "label": "Ignorar handoff", "description": "Comecar do zero sem contexto anterior" },
-         { "label": "Limpar handoff", "description": "Remover arquivo (trabalho concluido)" }
-       ]
-     }]
-   }
-   ```
+2. **Se existir, restaurar automaticamente** (sem perguntar):
+   - Informar o usuario: "Contexto anterior encontrado. Retomando de onde parou."
+   - Mostrar resumo do contexto (task atual, progresso, proximos passos)
+   - Continuar o trabalho automaticamente
 
-3. **Acoes baseadas na escolha**:
-   - **Continuar**: Mostrar detalhes completos, sugerir proximos passos
-   - **Ignorar**: Prosseguir normalmente, manter arquivo
-   - **Limpar**: Remover handoff.yaml
+   > **REGRA:** NAO perguntar "quer retomar?". AUTO-handoff = acao automatica. O usuario pode usar `/handoff clear` se quiser descartar.
 
 ## Niveis de Protecao
 
