@@ -7,8 +7,18 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { execSync } from 'child_process';
 import type { InstallResult, HandoffConfig, HandoffDiagnosis } from './types';
 import { DEFAULT_CONFIG } from './handoffService';
+
+function checkSystemCommand(cmd: string): boolean {
+  try {
+    execSync(`command -v ${cmd}`, { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 const AGENTS_MARKER_START = '<!-- ai-context:handoff:start -->';
 const AGENTS_MARKER_END = '<!-- ai-context:handoff:end -->';
@@ -16,12 +26,11 @@ const AGENTS_MARKER_END = '<!-- ai-context:handoff:end -->';
 const AGENTS_SNIPPET = `${AGENTS_MARKER_START}
 ## Handoff de Contexto
 
-Ao iniciar sessao, verificar se existe contexto pendente:
-\`\`\`bash
-cat .context/workflow/handoff.yaml 2>/dev/null
-\`\`\`
-Se existir, retomar automaticamente — informar o usuario e continuar o trabalho sem perguntar.
-O usuario pode usar \`/handoff clear\` se quiser descartar o contexto anterior.
+Ao iniciar sessao, usar o MCP tool para verificar contexto pendente:
+\`handoff({ action: "status" })\`
+
+Se \`handoffPending: true\`, responder APENAS: "Handoff pendente. Digite /clear para restaurar o contexto."
+NAO elaborar. NAO ler handoff.yaml manualmente.
 
 Detalhes: \`.context/skills/handoff/SKILL.md\`
 ${AGENTS_MARKER_END}`;
@@ -94,18 +103,14 @@ export function diagnoseHandoff(repoPath: string): HandoffDiagnosis {
 
   const hasConfig = fs.existsSync(configPath);
   const hasStateDir = fs.existsSync(stateDir);
+  const hasTmux = checkSystemCommand('tmux');
 
-  // Check if skill needs update (legacy version without auto-handoff section)
-  let skillNeedsUpdate = false;
-  if (hasSkill) {
-    try {
-      const skillContent = fs.readFileSync(skillPath, 'utf-8');
-      skillNeedsUpdate = !skillContent.includes('Auto-Handoff') && !skillContent.includes('auto-handoff');
-    } catch { /* ignore */ }
-  }
+  // skillNeedsUpdate is always true — install/update always copies latest SKILL.md
+  const skillNeedsUpdate = true;
 
   // Determine level
   const missing: string[] = [];
+  const recommendations: string[] = [];
   let level: HandoffDiagnosis['level'] = 'none';
 
   if (!hasSkill) missing.push('skill (.context/skills/handoff/SKILL.md)');
@@ -115,6 +120,10 @@ export function diagnoseHandoff(repoPath: string): HandoffDiagnosis {
   if (!hasConfig) missing.push('config (.claude/extensions/auto-handoff/config.json)');
   if (!hasStateDir) missing.push('state dir (.claude/extensions/auto-handoff/state/)');
   if (skillNeedsUpdate) missing.push('skill atualizado (versao com auto-handoff)');
+
+  if (!hasTmux) {
+    recommendations.push('tmux nao encontrado — instale para sessoes persistentes (apt install tmux / brew install tmux)');
+  }
 
   if (hasHookScripts && hasHooksInSettings && hasConfig) {
     level = 'full';
@@ -130,9 +139,11 @@ export function diagnoseHandoff(repoPath: string): HandoffDiagnosis {
     hasHooksInSettings,
     hasConfig,
     hasStateDir,
+    hasTmux,
     skillNeedsUpdate,
     level,
     missing,
+    recommendations,
   };
 }
 
@@ -185,12 +196,16 @@ export function installHooks(
     actions.push(diagnosis.hasAgentsSnippet ? 'AGENTS.md atualizado (markers adicionados)' : 'AGENTS.md snippet injetado');
   }
 
-  // 7. Copy/update SKILL.md
-  if (!diagnosis.hasSkill || diagnosis.skillNeedsUpdate) {
-    const copied = copyHandoffSkill(repoPath);
-    if (copied) {
-      actions.push(diagnosis.hasSkill ? 'SKILL.md atualizado' : 'SKILL.md instalado');
-    }
+  // 7. Always copy latest SKILL.md (carries accumulated fixes from source)
+  const skillExisted = diagnosis.hasSkill;
+  const skillCopied = copyHandoffSkill(repoPath);
+  if (skillCopied) {
+    actions.push(skillExisted ? 'SKILL.md atualizado' : 'SKILL.md instalado');
+  }
+
+  // 8. Warn about optional dependencies
+  if (!diagnosis.hasTmux) {
+    actions.push('AVISO: tmux nao encontrado — instale para sessoes que sobrevivem a desconexao (opcional)');
   }
 
   return { success: true, target, hooksDirPath, settingsPath, configPath, upgraded, actions };

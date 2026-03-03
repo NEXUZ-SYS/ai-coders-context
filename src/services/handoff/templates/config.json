@@ -18,7 +18,11 @@
   "wrapper": {
     "maxIterations": 20,
     "delayBetweenSessions": 2,
-    "tool": "claude"
+    "tool": "claude",
+    "tmux": {
+      "enabled": false,
+      "sessionName": "auto-handoff"
+    }
   },
   "maxSessionHistory": 10,
   "debug": false

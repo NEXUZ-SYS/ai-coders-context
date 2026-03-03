@@ -125,14 +125,15 @@ export function generateHandoffPrompt(snapshot, metadata = {}) {
     sections.push('');
   }
 
-  // Instructions for seamless continuation
+  // Instructions for seamless continuation — imperative, not suggestive
   sections.push('### Instruções de Continuidade');
   sections.push('');
-  sections.push('**IMPORTANTE**: Esta é uma transição automática de sessão. Continue o trabalho exatamente de onde parou.');
-  sections.push('- NÃO pergunte ao usuário o que fazer — retome o trabalho diretamente');
+  sections.push('**AÇÃO OBRIGATÓRIA**: Retomar o trabalho IMEDIATAMENTE. Esta é uma transição automática de sessão.');
+  sections.push('- RETOME o trabalho diretamente — NÃO pergunte ao usuário o que fazer');
+  sections.push('- NÃO diga "quer retomar?", "use /handoff", ou "diga continue" — APENAS CONTINUE');
   sections.push('- NÃO repita o que já foi feito — consulte o progresso acima');
   sections.push('- Se havia uma tarefa em andamento, continue-a imediatamente');
-  sections.push('- Se a tarefa anterior foi concluída, informe o resultado e pergunte sobre próximos passos');
+  sections.push('- Se a tarefa anterior foi concluída, informe o resultado e siga para os próximos passos');
   sections.push('- Revise os arquivos listados se necessário para retomar o contexto');
   sections.push('');
 

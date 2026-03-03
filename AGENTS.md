@@ -7,12 +7,11 @@
 
 ## Handoff de Contexto
 
-Ao iniciar sessao, verificar se existe contexto pendente:
-```bash
-cat .context/workflow/handoff.yaml 2>/dev/null
-```
-Se existir, retomar automaticamente — informar o usuario e continuar o trabalho sem perguntar.
-O usuario pode usar `/handoff clear` se quiser descartar o contexto anterior.
+Ao iniciar sessao, usar o MCP tool para verificar contexto pendente:
+`handoff({ action: "status" })`
+
+Se `handoffPending: true`, responder APENAS: "Handoff pendente. Digite /clear para restaurar o contexto."
+NAO elaborar. NAO ler handoff.yaml manualmente.
 
 📖 Detalhes: `.context/skills/handoff/SKILL.md`
 

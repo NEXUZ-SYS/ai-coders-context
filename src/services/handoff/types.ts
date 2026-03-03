@@ -32,10 +32,16 @@ export interface SnapshotConfig {
   maxFilesTracked: number;
 }
 
+export interface TmuxConfig {
+  enabled: boolean;
+  sessionName: string;
+}
+
 export interface WrapperConfig {
   maxIterations: number;
   delayBetweenSessions: number;
   tool: string;
+  tmux: TmuxConfig;
 }
 
 // --- Context Health ---
@@ -173,9 +179,11 @@ export interface HandoffDiagnosis {
   hasHooksInSettings: boolean;
   hasConfig: boolean;
   hasStateDir: boolean;
+  hasTmux: boolean;
   skillNeedsUpdate: boolean;
   level: HandoffLevel;
   missing: string[];
+  recommendations: string[];
 }
 
 export interface CleanResult {

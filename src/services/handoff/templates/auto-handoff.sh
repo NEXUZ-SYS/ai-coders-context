@@ -16,6 +16,8 @@
 #   -m, --max <N>          Maximum iterations (default: 20)
 #   -d, --delay <N>        Delay between sessions in seconds (default: 2)
 #   -t, --tool <tool>      AI tool to use: claude (default: claude)
+#   -T, --tmux             Run inside a tmux session (creates one if needed)
+#   --tmux-name <name>     Name for the tmux session (default: auto-handoff)
 #   --dangerously-skip     Pass --dangerously-skip-permissions to claude
 #   -v, --verbose          Verbose output
 #   -h, --help             Show this help
@@ -25,6 +27,8 @@
 #   DELAY_SECONDS          Override delay between sessions
 #   CLAUDE_TOOL            Override tool (claude)
 #   INITIAL_PROMPT         Override initial prompt file
+#   USE_TMUX               Enable tmux wrapping (true/false)
+#   TMUX_SESSION_NAME      Override tmux session name
 #
 # ============================================================================
 
@@ -43,6 +47,8 @@ TOOL="${CLAUDE_TOOL:-claude}"
 INITIAL_PROMPT="${INITIAL_PROMPT:-}"
 SKIP_PERMISSIONS=false
 VERBOSE=false
+USE_TMUX="${USE_TMUX:-false}"
+TMUX_SESSION_NAME="${TMUX_SESSION_NAME:-auto-handoff}"
 
 # --- Colors ---
 RED='\033[0;31m'
@@ -71,6 +77,8 @@ while [[ $# -gt 0 ]]; do
         -m|--max) MAX_ITERATIONS="$2"; shift 2 ;;
         -d|--delay) DELAY_SECONDS="$2"; shift 2 ;;
         -t|--tool) TOOL="$2"; shift 2 ;;
+        -T|--tmux) USE_TMUX=true; shift ;;
+        --tmux-name) TMUX_SESSION_NAME="$2"; shift 2 ;;
         --dangerously-skip) SKIP_PERMISSIONS=true; shift ;;
         -v|--verbose) VERBOSE=true; shift ;;
         -h|--help) show_help ;;
@@ -87,6 +95,27 @@ fi
 if ! command -v node &> /dev/null; then
     log_error "Node.js is required but not installed"
     exit 1
+fi
+
+# --- tmux handling ---
+if [[ "$USE_TMUX" == "true" ]]; then
+    if ! command -v tmux &> /dev/null; then
+        log_warn "tmux nao encontrado — continuando sem protecao de sessao"
+        log_warn "Instale tmux para sessoes persistentes: apt install tmux / brew install tmux"
+        USE_TMUX=false
+    elif [[ -n "${TMUX:-}" ]]; then
+        # Already inside a tmux session — continue normally
+        log_debug "Ja dentro de sessao tmux: $(tmux display-message -p '#S')"
+    else
+        # Not inside tmux — create/attach a named session and re-exec
+        log_info "Iniciando dentro de sessao tmux: ${TMUX_SESSION_NAME}"
+        if tmux has-session -t "$TMUX_SESSION_NAME" 2>/dev/null; then
+            log_info "Reconectando a sessao tmux existente: ${TMUX_SESSION_NAME}"
+            exec tmux attach-session -t "$TMUX_SESSION_NAME"
+        else
+            exec tmux new-session -s "$TMUX_SESSION_NAME" -- "$0" "$@"
+        fi
+    fi
 fi
 
 # --- Ensure state directory exists ---
@@ -115,6 +144,7 @@ log_info "  Tool: $TOOL"
 log_info "  Max iterations: $MAX_ITERATIONS"
 log_info "  Delay: ${DELAY_SECONDS}s"
 [[ -n "$INITIAL_PROMPT" ]] && log_info "  Initial prompt: $INITIAL_PROMPT"
+[[ "$USE_TMUX" == "true" ]] && log_info "  tmux: ${TMUX_SESSION_NAME} (detach: Ctrl-B D, reattach: tmux attach -t ${TMUX_SESSION_NAME})"
 echo ""
 
 ITERATION=0

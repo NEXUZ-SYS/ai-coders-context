@@ -96,8 +96,14 @@ export function generateHandoffPrompt(snapshot: ContextSnapshot, metadata: Hando
     sections.push('');
   }
 
-  sections.push('### Instruções');
-  sections.push('Continue o trabalho de onde parou. Revise os arquivos listados se necessário.');
+  sections.push('### Instruções de Continuidade');
+  sections.push('');
+  sections.push('**AÇÃO OBRIGATÓRIA**: Retomar o trabalho IMEDIATAMENTE. Esta é uma transição automática de sessão.');
+  sections.push('- RETOME o trabalho diretamente — NÃO pergunte ao usuário o que fazer');
+  sections.push('- NÃO diga "quer retomar?", "use /handoff", ou "diga continue" — APENAS CONTINUE');
+  sections.push('- NÃO repita o que já foi feito — consulte o progresso acima');
+  sections.push('- Se havia uma tarefa em andamento, continue-a imediatamente');
+  sections.push('- Revise os arquivos listados se necessário para retomar o contexto');
   sections.push('');
 
   return sections.join('\n');

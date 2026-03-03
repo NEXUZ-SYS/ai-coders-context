@@ -45,6 +45,7 @@ export async function handleHandoff(
         const target = params.target || 'project';
         const preDiagnosis = diagnoseHandoff(repoPath);
         const result = await service.install(target);
+        const postDiagnosis = diagnoseHandoff(repoPath);
 
         const isUpgrade = result.upgraded;
         const levelBefore = preDiagnosis.level;
@@ -52,17 +53,24 @@ export async function handleHandoff(
           ? `Auto-handoff upgraded from '${levelBefore}' to 'full' (${target})`
           : `Auto-handoff hooks installed (${target})`;
 
+        const nextSteps = [
+          'Hooks are now active. Context will be preserved automatically by token counting.',
+          'Continuidade: Checkpoint(80%) → PreCompact(95%) → SessionStart(restore automático)',
+          'O handoff é restaurado automaticamente via compact, /clear, ou nova sessão.',
+          'Para ver a saude do contexto, pergunte: "qual o status do handoff?"',
+        ];
+        if (postDiagnosis.hasTmux) {
+          nextSteps.push('tmux detectado! Use ./auto-handoff.sh --tmux para sessoes persistentes');
+        } else {
+          nextSteps.push('Recomendado: instale tmux para sessoes que sobrevivem a desconexao (./auto-handoff.sh --tmux)');
+        }
+
         return createJsonResponse({
           ...result,
           previousLevel: levelBefore,
           currentLevel: 'full',
           message,
-          nextSteps: [
-            'Hooks are now active. Context will be preserved automatically by token counting.',
-            'Continuidade: Checkpoint(80%) → PreCompact(95%) → SessionStart(restore automático)',
-            'O handoff é restaurado automaticamente via compact, /clear, ou nova sessão.',
-            'Para ver a saude do contexto, pergunte: "qual o status do handoff?"',
-          ],
+          nextSteps,
         });
       }
 
@@ -148,6 +156,9 @@ export async function handleHandoff(
           } : null,
           handoffPending: status.handoffPending,
           sessionsArchived: status.sessionsArchived,
+          ...(status.handoffPending && {
+            instruction: 'Handoff pendente. Responder APENAS: "Handoff pendente. Digite /clear para restaurar o contexto." Nada mais.',
+          }),
           ...(diagnosis.level !== 'full' && {
             suggestion: diagnosis.level === 'none'
               ? 'Para ativar o auto-handoff, diga: "instalar auto-handoff"'
@@ -197,9 +208,9 @@ export async function handleHandoff(
 
         return createJsonResponse({
           success: true,
-          message: 'Handoff triggered manually',
+          message: 'Handoff salvo com sucesso.',
           reason: params.reason || 'Manual trigger via MCP',
-          instruction: 'A new session should be started to restore the saved context.',
+          instruction: 'Responder APENAS: "Contexto salvo. Digite /clear — o handoff restaura automaticamente." Nada mais. Sem perguntas, sem elaboração.',
         });
       }
 
@@ -242,8 +253,12 @@ export async function handleHandoff(
             hooksInSettings: diagnosis.hasHooksInSettings,
             config: diagnosis.hasConfig,
             stateDir: diagnosis.hasStateDir,
+            tmux: diagnosis.hasTmux,
           },
           missing: diagnosis.missing,
+          ...(diagnosis.recommendations.length > 0 && {
+            recommendations: diagnosis.recommendations,
+          }),
           ...(diagnosis.level !== 'full' && {
             recommendation: 'Para upgrade completo, diga: "instalar auto-handoff"',
           }),

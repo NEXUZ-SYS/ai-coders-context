@@ -63,58 +63,31 @@ Quando detectar intencao de pausa OU atingir threshold de contexto:
 
 > **REGRA:** NUNCA perguntar "quer salvar?". O nome e AUTO-handoff — salvar automaticamente e informar o usuario.
 
-1. **Criar `.context/workflow/handoff.yaml`** (automaticamente, sem perguntar):
-   ```yaml
-   # AI Handoff Context
-   handoff:
-     created_at: "<timestamp>"
-     branch: "<branch-atual>"
-     working_dir: "<diretorio-atual>"
-     session_type: "<tipo>"
+1. **Chamar MCP tool `handoff({ action: "trigger", reason: "..." })`** (automaticamente, sem perguntar).
+   Isso cria `handoff-pending.json` que o SessionStart hook consegue restaurar automaticamente.
 
-   context:
-     current_task: "<descricao do trabalho atual>"
-     progress: "<porcentagem e status>"
-     completed_today:
-       - "<item completado 1>"
-       - "<item completado 2>"
-     next_steps:
-       - "<proximo passo 1>"
-       - "<proximo passo 2>"
+   > **IMPORTANTE:** NAO criar handoff.yaml manualmente. SEMPRE usar o MCP tool `trigger` para garantir que o SessionStart hook restaure o contexto apos `/clear`.
 
-   decisions:
-     <decisao-chave>: "<valor>"
+2. **Responder APENAS isto** (sem mais nada, sem perguntas, sem elaboracao):
 
-   files_modified:
-     - <arquivo1>
-     - <arquivo2>
-
-   notes: |
-     <notas adicionais>
+   ```
+   Contexto salvo. Digite /clear — o handoff restaura automaticamente.
    ```
 
-2. **Informar o usuario**: "Contexto salvo automaticamente. Executando /clear para liberar contexto."
-
-3. **Executar `/clear` automaticamente** para iniciar sessao limpa (o SessionStart hook restaurara o contexto salvo)
+   > **PROIBIDO:** Adicionar texto extra, perguntar, sugerir alternativas, ou dizer "inicie nova sessao".
+   > A mensagem acima e EXATAMENTE o que deve ser dito. Nada mais.
 
 ## Fluxo de LEITURA (Retomar Contexto)
 
 Ao iniciar uma nova sessao:
 
-1. **Verificar se existe handoff.yaml**:
-   ```bash
-   HANDOFF_FILE=".context/workflow/handoff.yaml"
-   if [ -f "$HANDOFF_FILE" ]; then
-       cat "$HANDOFF_FILE"
-   fi
-   ```
+1. **Chamar MCP tool `handoff({ action: "status" })`** para verificar contexto pendente.
 
-2. **Se existir, restaurar automaticamente** (sem perguntar):
-   - Informar o usuario: "Contexto anterior encontrado. Retomando de onde parou."
-   - Mostrar resumo do contexto (task atual, progresso, proximos passos)
-   - Continuar o trabalho automaticamente
+2. **Se `handoffPending: true`**: Responder APENAS: "Handoff pendente. Digite /clear para restaurar o contexto."
 
-   > **REGRA:** NAO perguntar "quer retomar?". AUTO-handoff = acao automatica. O usuario pode usar `/handoff clear` se quiser descartar.
+3. **Apos o usuario digitar `/clear`**: O SessionStart hook injeta o contexto automaticamente com instrucoes de continuidade. Retomar o trabalho sem perguntar.
+
+   > **REGRA:** NAO ler handoff.yaml manualmente. NAO elaborar. NAO perguntar "quer retomar?". Mensagem curta e direta.
 
 ## Niveis de Protecao
 
@@ -168,8 +141,29 @@ Contexto alto → User digita /clear
 | **Automatico** | Compact natural do Claude Code | Nenhuma — transicao transparente |
 | **Manual** | User digita `/clear` | Minima — 1 comando |
 | **Wrapper** | Script auto-handoff.sh | Nenhuma — loop autonomo |
+| **Wrapper + tmux** | Script auto-handoff.sh --tmux | Nenhuma — sobrevive desconexao |
 
 Instalar/upgrade: diga "instalar auto-handoff" ou "ativar protecao automatica"
+
+### tmux (Opcional)
+
+O wrapper pode rodar dentro de uma sessao tmux para sobreviver desconexoes de terminal:
+
+```bash
+# Iniciar com tmux (cria sessao "auto-handoff")
+./auto-handoff.sh --tmux -p meu-prompt.md
+
+# Nomear a sessao tmux
+./auto-handoff.sh --tmux --tmux-name meu-projeto -p meu-prompt.md
+
+# Desconectar: Ctrl-B D
+# Reconectar:
+tmux attach -t auto-handoff
+```
+
+**Requisitos:** tmux instalado (`apt install tmux` / `brew install tmux`). Se tmux nao estiver disponivel, o wrapper continua normalmente sem ele.
+
+**Diagnostico:** `handoff({ action: "diagnose" })` mostra se tmux esta disponivel no sistema.
 
 ## Integracao com Workflow PREVC
 
@@ -177,11 +171,9 @@ O handoff trabalha em conjunto com o sistema de workflow:
 1. **Handoff** fornece contexto de ONDE parou
 2. **Workflow** fornece contexto de QUAL FASE esta
 
-Ao retomar, verificar ambos:
-```bash
-cat .context/workflow/handoff.yaml 2>/dev/null
-cat .context/workflow/status.yaml 2>/dev/null
-```
+Ao retomar, usar MCP tools:
+- Handoff: `handoff({ action: "status" })`
+- Workflow: `cat .context/workflow/status.yaml 2>/dev/null`
 
 ## Ativacao Automatica
 

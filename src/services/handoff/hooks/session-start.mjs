@@ -36,17 +36,16 @@ const COMPONENT = 'session-start';
 function buildPreamble(source, handoff) {
   const lines = [];
 
+  // Directive preamble — tells the AI what to DO, not just what happened
+  lines.push('> **AÇÃO OBRIGATÓRIA:** Retomar o trabalho automaticamente. NÃO perguntar ao usuário o que fazer.');
+  lines.push('');
+
   if (source === 'compact') {
-    lines.push('> **Transição automática**: O contexto foi compactado pelo Claude Code.');
-    lines.push('> O handoff abaixo restaura os detalhes estruturados da sessão anterior.');
-    lines.push('> Continue o trabalho sem interrupção.');
+    lines.push('> Transição automática: contexto compactado pelo Claude Code.');
   } else if (source === 'clear') {
-    lines.push('> **Sessão limpa**: O usuário executou /clear.');
-    lines.push('> O handoff abaixo restaura o contexto da sessão anterior.');
-    lines.push('> Continue o trabalho de onde parou.');
+    lines.push('> Sessão limpa via /clear. Contexto restaurado pelo auto-handoff.');
   } else if (source === 'startup') {
-    lines.push('> **Nova sessão**: Existe um handoff pendente da sessão anterior.');
-    lines.push('> O contexto abaixo foi preservado automaticamente.');
+    lines.push('> Nova sessão com handoff pendente da sessão anterior.');
   }
 
   if (handoff.usagePercent) {

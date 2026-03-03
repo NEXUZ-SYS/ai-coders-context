@@ -42,6 +42,10 @@ export const DEFAULT_CONFIG: HandoffConfig = {
     maxIterations: 20,
     delayBetweenSessions: 2,
     tool: 'claude',
+    tmux: {
+      enabled: false,
+      sessionName: 'auto-handoff',
+    },
   },
   maxSessionHistory: 10,
   debug: false,
@@ -197,7 +201,11 @@ export class HandoffService {
       ...user,
       tokenEstimation: { ...DEFAULT_CONFIG.tokenEstimation, ...user.tokenEstimation },
       snapshot: { ...DEFAULT_CONFIG.snapshot, ...user.snapshot },
-      wrapper: { ...DEFAULT_CONFIG.wrapper, ...user.wrapper },
+      wrapper: {
+        ...DEFAULT_CONFIG.wrapper,
+        ...user.wrapper,
+        tmux: { ...DEFAULT_CONFIG.wrapper.tmux, ...user.wrapper?.tmux },
+      },
     };
   }
 }
