@@ -12,7 +12,7 @@ import type { MCPToolResponse } from './response';
 import { createJsonResponse, createErrorResponse } from './response';
 import { toolContext } from './shared';
 
-export type HandoffAction = 'install' | 'uninstall' | 'status' | 'config' | 'clean' | 'trigger' | 'setup' | 'diagnose';
+export type HandoffAction = 'install' | 'uninstall' | 'update' | 'status' | 'config' | 'clean' | 'trigger' | 'setup' | 'diagnose';
 
 export interface HandoffParams {
   action: HandoffAction;
@@ -62,6 +62,33 @@ export async function handleHandoff(
             'Continuidade: Checkpoint(80%) → PreCompact(95%) → SessionStart(restore automático)',
             'O handoff é restaurado automaticamente via compact, /clear, ou nova sessão.',
             'Para ver a saude do contexto, pergunte: "qual o status do handoff?"',
+          ],
+        });
+      }
+
+      case 'update': {
+        const target = params.target || 'project';
+        const preDiagnosis = diagnoseHandoff(repoPath);
+
+        if (preDiagnosis.level === 'none') {
+          return createJsonResponse({
+            success: false,
+            message: 'Auto-handoff não está instalado neste projeto.',
+            suggestion: 'Use handoff({ action: "install" }) para instalar pela primeira vez.',
+          });
+        }
+
+        const result = await service.install(target);
+
+        return createJsonResponse({
+          ...result,
+          previousLevel: preDiagnosis.level,
+          currentLevel: 'full',
+          message: `Auto-handoff atualizado (${target})`,
+          updated: result.actions,
+          nextSteps: [
+            'Hooks e scripts atualizados para a versão mais recente.',
+            'Configuração e estado de sessão preservados.',
           ],
         });
       }

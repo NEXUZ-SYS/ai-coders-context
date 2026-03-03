@@ -547,7 +547,7 @@ Actions:
 - Restores context automatically in new sessions
 - Upgrades existing manual handoff to full automatic protection`,
       inputSchema: {
-        action: z.enum(['install', 'uninstall', 'status', 'config', 'clean', 'trigger', 'setup', 'diagnose'])
+        action: z.enum(['install', 'uninstall', 'update', 'status', 'config', 'clean', 'trigger', 'setup', 'diagnose'])
           .describe('Action to perform'),
         repoPath: z.string().optional()
           .describe('Repository path'),

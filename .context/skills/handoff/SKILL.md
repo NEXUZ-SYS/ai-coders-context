@@ -19,8 +19,9 @@ Integra-se com o sistema auto-handoff (`src/services/handoff/`) para preservacao
 | Comando | Descricao |
 |---------|-----------|
 | `/handoff` | Verificar e mostrar contexto de handoff |
-| `/handoff clear` | Limpar handoff (trabalho concluido) |
 | `/handoff status` | Status resumido |
+| `/handoff update` | Atualizar hooks e scripts para versao mais recente |
+| `/handoff clear` | Limpar handoff (trabalho concluido) |
 
 ## Linguagem Natural → MCP Tool
 
@@ -31,6 +32,7 @@ O usuario pode pedir em linguagem natural. O agente DEVE traduzir para a chamada
 | "qual o status do handoff?", "quanto contexto eu tenho?", "quanto falta pra compactar?" | `handoff({ action: "status" })` |
 | "o auto-handoff ta funcionando?", "qual o nivel de protecao?", "diagnosticar handoff" | `handoff({ action: "diagnose" })` |
 | "instalar auto-handoff", "ativar protecao automatica", "quero handoff completo" | `handoff({ action: "install" })` |
+| "atualizar auto-handoff", "update handoff", "fazer upgrade do handoff", "atualizar hooks" | `handoff({ action: "update" })` |
 | "salvar contexto agora", "fazer handoff manual", "preciso pausar, salva tudo" | `handoff({ action: "trigger", reason: "..." })` |
 | "configurar handoff basico", "setup leve do handoff" | `handoff({ action: "setup" })` |
 | "ver config do handoff", "ajustar thresholds", "mudar limite de contexto" | `handoff({ action: "config" })` |
